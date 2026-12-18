@@ -56,6 +56,7 @@ define([
      * @param {number} [options.projectId]   - Optional project filter
      * @param {number} options.timingType    - Timing type list value (1=Cash Flow, 2=Accrual)
      * @param {number} [options.sourceGroup] - Optional source group filter
+     * @param {number} [options.changeOrderId] - Limits results to one change order
      * @returns {Array<Object>} Plain objects representing each timing line
      */
     const loadTimingLines = (options) => {
@@ -71,6 +72,12 @@ define([
             if (transactionId) {
                 conditions.push(`${fields.TRANSACTION} = ?`);
                 params.push(transactionId);
+                // Change orders share their sales order as the transaction. Without
+                // this filter, saving one deletes the others' lines as "removed".
+                if (changeOrderId) {
+                    conditions.push(`${fields.CHANGE_ORDER} = ?`);
+                    params.push(changeOrderId);
+                }
             } else if (changeOrderId) {
                 conditions.push(`${fields.CHANGE_ORDER} = ?`);
                 params.push(changeOrderId);

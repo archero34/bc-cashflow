@@ -10,6 +10,7 @@
   <scriptdeployments>
     <scriptdeployment scriptid="customdeploy_bc_rev_timing_ue">
       <isdeployed>T</isdeployed>
+      <allroles>T</allroles>
       <recordtype>SALESORDER</recordtype>
       <status>RELEASED</status>
       <loglevel>DEBUG</loglevel>

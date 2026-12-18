@@ -11,6 +11,7 @@
     <scriptdeployment scriptid="customdeploy_bc_cf_combined_sl">
       <title>BC Cash Flow Combined - Deploy</title>
       <isdeployed>T</isdeployed>
+      <allroles>T</allroles>
       <isonline>F</isonline>
       <status>RELEASED</status>
       <loglevel>DEBUG</loglevel>

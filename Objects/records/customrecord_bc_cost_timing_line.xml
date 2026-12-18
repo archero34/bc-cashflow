@@ -30,7 +30,8 @@
     </customrecordcustomfield>
     <customrecordcustomfield scriptid="custrecord_bc_ctl_project">
       <label>Project</label>
-      <fieldtype>INTEGER</fieldtype>
+      <fieldtype>SELECT</fieldtype>
+      <selectrecordtype>[appid=com.bluecollar.projects, scriptid=customrecord_cseg_bc_project]</selectrecordtype>
       <displaytype>NORMAL</displaytype>
       <ismandatory>T</ismandatory>
       <storevalue>T</storevalue>
@@ -133,7 +134,8 @@
     </customrecordcustomfield>
     <customrecordcustomfield scriptid="custrecord_bc_ctl_source_template">
       <label>Source Template</label>
-      <fieldtype>INTEGER</fieldtype>
+      <fieldtype>SELECT</fieldtype>
+      <selectrecordtype>[scriptid=customrecord_bc_cost_timing_template]</selectrecordtype>
       <displaytype>NORMAL</displaytype>
       <ismandatory>F</ismandatory>
       <storevalue>T</storevalue>
@@ -142,7 +144,8 @@
     </customrecordcustomfield>
     <customrecordcustomfield scriptid="custrecord_bc_ctl_change_order">
       <label>Related Change Order</label>
-      <fieldtype>INTEGER</fieldtype>
+      <fieldtype>SELECT</fieldtype>
+      <selectrecordtype>[appid=com.bluecollar.projects, scriptid=customrecord_bc_change_req]</selectrecordtype>
       <displaytype>NORMAL</displaytype>
       <ismandatory>F</ismandatory>
       <storevalue>T</storevalue>
@@ -151,7 +154,8 @@
     </customrecordcustomfield>
     <customrecordcustomfield scriptid="custrecord_bc_ctl_cost_code">
       <label>Related Cost Code</label>
-      <fieldtype>INTEGER</fieldtype>
+      <fieldtype>SELECT</fieldtype>
+      <selectrecordtype>[appid=com.bluecollar.projects, scriptid=customrecord_cseg_bc_cost_code]</selectrecordtype>
       <displaytype>NORMAL</displaytype>
       <ismandatory>F</ismandatory>
       <storevalue>T</storevalue>

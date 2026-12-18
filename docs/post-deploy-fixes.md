@@ -1,118 +1,138 @@
-# BC Cash Flow — Post-Deploy Fix-Up Runbook
+# BC Cash Flow: Post-Deploy Fix-Up Runbook
 
-Manual NS UI changes required after a fresh `npm run deploy` to a new sandbox. SDF ships these as the technically-valid baseline; production behavior needs the tweaks below.
+Manual NetSuite UI steps after a fresh `npm run deploy` to a new account
+(sandbox or production). SDF ships everything it can; the steps below are the
+parts it cannot: adding fields to BlueCollar-owned records, form layout, and
+menu placement.
+
+**Prerequisite:** the BlueCollar Projects SuiteApp is installed in the target
+account. The manifest declares a dependency on it; the deploy fails without it.
 
 Work top to bottom. Each item: **what** + **why** + checkbox.
 
----
+### What SDF handles (no manual step)
 
-## 1. Field Type Fixes — INTEGER → List/Record
+References to BlueCollar records use the app-scoped form
+`[appid=com.bluecollar.projects, scriptid=...]` with the app declared in
+`manifest.xml`, the same pattern as `~/Developer/bc-phase-gates-core`. A plain
+`[scriptid=...]` reference fails validation on a SuiteApp record, which is why
+earlier versions of this runbook did these steps by hand.
 
-**Why:** SDF only supports a narrow set of `<selectrecordtype>` values for custom-record references. BC SuiteApp records (Project / Cost Code / Change Order) are not addressable from this account-customization SDF, so they ship as INTEGER. Production needs them as real List/Record refs so the UE scripts and Suitelets get typed values and so the user sees a picker, not a raw internal-id field.
+| Setting | How | Since |
+|---|---|---|
+| 7 timing-line fields as List/Record (Project, Cost Code, Change Order, Source Template) | `<selectrecordtype>` with app-scoped refs; Source Template points at our own `customrecord_bc_cost_timing_template` | 2026-10-24 |
+| UE scripts on BC Project and BC Change Request (`customscript_bc_cf_project_ue`, `customscript_bc_co_timing_ue`) | `<recordtype>` with app-scoped refs | 2026-10-24 |
+| Suitelet audience (all internal roles) | `<allroles>T</allroles>` on the 6 Suitelet deployments | 2026-10-24 |
+| User event audience (all internal roles) | `<allroles>T</allroles>` on the 4 UE deployments. A UE only fires for roles in its audience; with none it never runs, even for Administrator, and the record shows no Cash Flow UI | 2026-10-24 |
+| Cost / Revenue timing fields applied to PO / SO | `<bodypurchase>T</bodypurchase>` / `<bodysale>T</bodysale>` (the earlier `appliesto*` tags were invalid and silently ignored) | 2026-10-24 |
+| Available Without Login = OFF | `<isonline>F</isonline>` | original |
+| Deployment status Released | `<status>RELEASED</status>` | original |
 
-For each field below: **Customization → Lists, Records & Fields → Record Types → [record] → Fields tab → click field → change Type to List/Record → set Source List → Save.**
+These are verified in Section 4, not configured.
 
-### `customrecord_bc_cost_timing_line` (BC Cost Timing Line)
-
-- [ ] `custrecord_bc_ctl_project` → List/Record → **BC Project** (BlueCollar SuiteApp segment record)
-- [ ] `custrecord_bc_ctl_source_template` → List/Record → **BC Cost Timing Template** (`customrecord_bc_cost_timing_template`)
-- [ ] `custrecord_bc_ctl_change_order` → List/Record → **BC Change Order** (BlueCollar SuiteApp record, list ID -380 or equivalent)
-- [ ] `custrecord_bc_ctl_cost_code` → List/Record → **BC Cost Code** (BlueCollar SuiteApp segment record)
-
-### `customrecord_bc_revenue_timing_line` (BC Revenue Timing Line)
-
-- [ ] `custrecord_bc_rtl_project` → List/Record → **BC Project**
-- [ ] `custrecord_bc_rtl_source_template` → List/Record → **BC Cost Timing Template** (`customrecord_bc_cost_timing_template`)
-- [ ] `custrecord_bc_rtl_change_order` → List/Record → **BC Change Order**
-
-> Note: `custrecord_bc_cttl_period_number` and `custrecord_bc_ctt_num_periods` are intentionally INTEGER (sequence / count). Do NOT change these.
-
----
-
-## 2. BC Project Parent/Child Subtab Structure
-
-**Why:** The three Cash Flow Suitelet iframes are mounted via INLINEHTML fields on the BC Project record. They need a parent "Cash Flow" subtab with three child subtabs so the iframes don't pile up flat on the project header.
-
-**Customization → Forms → Entry Forms → [BC Project form] → Subtabs.**
-
-- [ ] Create parent subtab: **Cash Flow**
-- [ ] Create child subtab: **Combined** (parent = Cash Flow)
-- [ ] Create child subtab: **Cost** (parent = Cash Flow)
-- [ ] Create child subtab: **Revenue** (parent = Cash Flow)
-
-**Customization → Forms → Entry Forms → [BC Project form] → Screen Fields → Custom tab.** Move each field to its child subtab:
-
-- [ ] `custrecord_bc_cf_combined_html` → **Combined** subtab
-- [ ] `custrecord_bc_cf_cost_html` → **Cost** subtab
-- [ ] `custrecord_bc_cf_revenue_html` → **Revenue** subtab
+> The two BlueCollar UEs are live as soon as the deploy lands, before the
+> Section 1 fields exist. That is safe: both skip a missing field and catch
+> their own errors, so BC Project and Change Request records load normally
+> until Section 1 is done.
 
 ---
 
-## 3. Disable Available Without Login on Data Suitelet
+## 1. Inline HTML Mount Fields on BlueCollar Records
 
-**Why:** `bc_cf_data_sl` returns JSON used by the parent-record iframes. Public AWL access leaks project-level financial data to anyone with the script URL. The iframe runs in-session against the logged-in NS user, so AWL is unnecessary.
+**Why:** the Cash Flow iframes are stamped into Inline HTML fields on two
+BlueCollar-owned records. SDF cannot add fields to a record another app owns,
+so create them by hand. Without them the UEs have nowhere to render.
 
-**Customization → Scripting → Script Deployments → search `customdeploy_bc_cf_data_sl` → Edit.**
+**Customization > Lists, Records & Fields > Record Types > [record] > New Field.**
+Type the ID without the `custrecord` prefix (NetSuite adds it). Type = **Inline
+HTML**, Store Value off.
 
-- [ ] Uncheck **Available Without Login** → Save
+### BC Project (`customrecord_cseg_bc_project`)
 
----
+- [ ] ID `_bc_cf_combined_html`, label **Cash Flow Combined**
+- [ ] ID `_bc_cf_cost_html`, label **Cash Flow Cost**
+- [ ] ID `_bc_cf_revenue_html`, label **Cash Flow Revenue**
 
-## 4. Portfolio Suitelet Menu Entry
+### BC Change Request (`customrecord_bc_change_req`)
 
-**Why:** `bc_cf_portfolio_sl` is the cross-project rollup. SDF deploys the script + deployment but does not create the navigation entry. Users need a Reports menu link to find it.
+- [ ] ID `_bc_co_timing_html`, label **Cash Flow Schedule**
 
-**Setup → Customization → Center Tabs / Center Categories / Center Links** (or **Reports → Customize Menu**).
-
-- [ ] Center: **Reports**
-- [ ] Category: **BlueCollar**
-- [ ] Link label: **Portfolio Cash Flow**
-- [ ] URL: deployment URL for `customdeploy_bc_cf_portfolio_sl` (copy from the Script Deployment record)
-- [ ] Save and verify the entry appears under **Reports → BlueCollar → Portfolio Cash Flow** for an admin and for the BC role(s)
-
----
-
-## 5. Field Label Verifications
-
-**Why:** Two display labels were renamed in production to avoid name collisions with BC Project custom segments. The XML carries these forward, but verify after deploy in case form-level overrides are involved.
-
-On `customrecord_bc_cost_timing_line` → Fields tab:
-
-- [ ] `custrecord_bc_ctl_cost_code` label reads **"Related Cost Code"** (not "Cost Code")
-- [ ] `custrecord_bc_ctl_change_order` label reads **"Related Change Order"** (not "Change Order")
-
-If either reverted to the unprefixed label, edit the field and update the Label on the record-type form.
+The IDs must match exactly; the scripts write to
+`custrecord_bc_cf_combined_html`, `custrecord_bc_cf_cost_html`,
+`custrecord_bc_cf_revenue_html` and `custrecord_bc_co_timing_html`.
 
 ---
 
-## 6. Script Deployment Audience (Roles)
+## 2. Form Layout: Cash Flow Subtabs
 
-**Why:** SDF doesn't allow audience/role config on `<scriptdeployment>` elements (NetSuite security: account-level audience must be set per environment). Without this step, all 6 Suitelet deployments default to Administrator-only and non-admin smoke-tests get a "You do not have privileges to view this page" page.
+**Why:** without a home on the form, the Inline HTML fields pile up on the main
+header.
 
-**Customization → Scripting → Script Deployments → search [deployment scriptid] → Edit → Audience tab.**
+### BC Project entry form
 
-For each deployment, grant audience. Easiest: check **Select All** under Roles. Tighter: pick the specific roles that should see the reports.
+**Customization > Forms > Entry Forms > [BC Project form] > Subtabs.**
 
-| Deployment | Why this role needs access |
-|---|---|
-| `customdeploy_bc_timing_data_sl` | Schedule subtab uses it for load + save AJAX. Without it, every Schedule editor stays empty / errors. |
-| `customdeploy_bc_cf_data_sl` | JSON endpoint feeding the 4 report iframes. Reports won't populate. |
-| `customdeploy_bc_cf_combined_sl` | Combined report iframe |
-| `customdeploy_bc_cf_cost_report_sl` | Cost report iframe |
-| `customdeploy_bc_cf_rev_report_sl` | Revenue report iframe |
-| `customdeploy_bc_cf_portfolio_sl` | Portfolio rollup page |
+- [ ] Parent subtab: **Cash Flow**
+- [ ] Child subtabs under it: **Combined**, **Cost**, **Revenue**
 
-Also confirm on each:
-- [ ] **Status: Released** (not Testing)
-- [ ] **Available Without Login: OFF** (confirmed in Section 3 for `customdeploy_bc_cf_data_sl`; should also be OFF for `customdeploy_bc_timing_data_sl`)
+**Screen Fields > Custom tab**, move each field to its child subtab:
 
-UE script deployments (`customdeploy_bc_cost_timing_ue`, `customdeploy_bc_rev_timing_ue`, `customdeploy_bc_cf_project_ue`, `customdeploy_bc_co_timing_ue`) don't need audience config — they fire on record load for any role that can view the source record.
+- [ ] `custrecord_bc_cf_combined_html` > **Combined**
+- [ ] `custrecord_bc_cf_cost_html` > **Cost**
+- [ ] `custrecord_bc_cf_revenue_html` > **Revenue**
+
+### Purchase Order, Sales Order and BC Change Request forms
+
+On each form in use, add (or rename an existing "Schedule" subtab to) a
+**Cash Flow** subtab and place the mount field on it:
+
+- [ ] Purchase Order form: `custbody_bc_cost_timing_html`
+- [ ] Sales Order form: `custbody_bc_rev_timing_html`
+- [ ] BC Change Request form: `custrecord_bc_co_timing_html`
 
 ---
 
-## Smoke test after fix-up
+## 3. Portfolio Menu Entry
 
-- [ ] Open a BC Project: Cash Flow parent subtab visible with three children populated
-- [ ] Open a PO: Schedule subtab loads, template picker works
-- [ ] Open the Portfolio Cash Flow report from the Reports menu
-- [ ] Hit the Data Suitelet URL while logged out → expect a login prompt (not JSON)
+**Why:** SDF deploys the Portfolio Suitelet but not its navigation link.
+
+Copy the URL from the `customdeploy_bc_cf_portfolio_sl` deployment record, then
+add it under **BlueCollar > Project Control Center** with the label
+**Cash Flow Portfolio** (Setup > Customization > Center Tabs / Center Links).
+
+- [ ] Link added
+- [ ] Entry visible for an admin and for each BlueCollar role that should see it
+
+---
+
+## 4. Verify What SDF Set
+
+- [ ] Each of the 6 Suitelet deployments (`customdeploy_bc_cf_data_sl`,
+      `customdeploy_bc_cf_combined_sl`, `customdeploy_bc_cf_cost_report_sl`,
+      `customdeploy_bc_cf_rev_report_sl`, `customdeploy_bc_cf_portfolio_sl`,
+      `customdeploy_bc_timing_data_sl`): Status **Released**, Available Without
+      Login **off**, Audience tab shows **All Roles**
+- [ ] `customdeploy_bc_cf_project_ue` applies to **BC Project** and
+      `customdeploy_bc_co_timing_ue` to **BC Change Request**, both Released
+- [ ] All 4 UE deployments (the two above plus `customdeploy_bc_cost_timing_ue`
+      on PO and `customdeploy_bc_rev_timing_ue` on SO): Audience tab shows
+      **All Roles**
+- [ ] On both timing-line record types, Project / Cost Code / Change Order /
+      Source Template show as **List/Record** with the right source list
+- [ ] `custbody_bc_cost_timing_html` Applies To shows **Purchase**;
+      `custbody_bc_rev_timing_html` shows **Sale**
+- [ ] On `customrecord_bc_cost_timing_line`: `custrecord_bc_ctl_cost_code` label
+      reads **Related Cost Code** and `custrecord_bc_ctl_change_order` reads
+      **Related Change Order** (avoids colliding with the BlueCollar segment labels)
+
+---
+
+## Smoke Test
+
+Run as a **non-admin** BlueCollar role, not only as Administrator.
+
+- [ ] BC Project: Cash Flow subtab with Combined, Cost and Revenue populated
+- [ ] Purchase Order: Cash Flow subtab loads, template picker works
+- [ ] BC Change Request: Cash Flow schedule loads
+- [ ] Cash Flow Portfolio opens from the menu
+- [ ] Data Suitelet URL while logged out gives a login prompt, not JSON

@@ -8,10 +8,5 @@
   <isformula>F</isformula>
   <accesslevel>2</accesslevel>
   <searchlevel>1</searchlevel>
-  <appliestopurchase>T</appliestopurchase>
-  <appliestosale>F</appliestosale>
-  <appliestoexpense>F</appliestoexpense>
-  <appliestotransferorder>F</appliestotransferorder>
-  <appliestoitemreceipt>F</appliestoitemreceipt>
-  <appliestoitemfulfillment>F</appliestoitemfulfillment>
+  <bodypurchase>T</bodypurchase>
 </transactionbodycustomfield>

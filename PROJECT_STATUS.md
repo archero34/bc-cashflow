@@ -124,14 +124,14 @@ Full step-by-step checklist lives in `docs/post-deploy-fixes.md`. Summary:
 
 | # | Item | Where | Why |
 |---|------|-------|-----|
-| 1 | 7 INTEGER → List/Record field retypes | `customrecord_bc_cost_timing_line` (4 fields) + `customrecord_bc_revenue_timing_line` (3 fields) | SDF cannot reference BC SuiteApp records as Source List targets; deploys these as INTEGER. UI fix-up wires them to BC Project / BC Change Order / BC Cost Code / BC Cost Timing Template. |
+| 1 | ~~7 INTEGER to List/Record field retypes~~ | timing-line records | **SDF since 2026-10-24** via app-scoped `[appid=com.bluecollar.projects, ...]` refs. |
 | 2 | 3 INLINEHTML fields on `customrecord_cseg_bc_project` | `custrecord_bc_cf_combined_html`, `custrecord_bc_cf_cost_html`, `custrecord_bc_cf_revenue_html` | Mount points the BC Project UE stamps iframes into. Parent record is BC SuiteApp owned; we add the fields to it manually. |
 | 3 | 1 INLINEHTML field on `customrecord_bc_change_req` | `custrecord_bc_co_timing_html` | Mount point for the CO Schedule editor. Same reason as #2. |
 | 4 | Subtab rename to "Cash Flow" on PO, SO, CR forms | Transaction + record forms | Uniform naming (was "Schedule" before). Move the corresponding INLINEHTML field onto the renamed subtab. |
 | 5 | "Cash Flow" parent subtab + Combined / Cost / Revenue child subtabs on BC Project form | BC Project entry form | Hosts the 3 iframes. Each `custrecord_bc_cf_*_html` field placed on its child subtab. |
-| 6 | 2 UE script + deployment records created in UI | `customscript_bc_cf_project_ue`, `customscript_bc_co_timing_ue` | SDF rejects deployment XMLs that reference BC SuiteApp record types as `<recordtype>` (deploy-time validation against the account fails). XML templates kept under `docs/post-deploy-templates/` for reference. |
-| 7 | Audience grant on 6 Suitelet deployments | `customdeploy_bc_cf_data_sl`, `customdeploy_bc_cf_combined_sl`, `customdeploy_bc_cf_cost_report_sl`, `customdeploy_bc_cf_rev_report_sl`, `customdeploy_bc_cf_portfolio_sl`, `customdeploy_bc_timing_data_sl` | SuiteCloud SDF schema rejects `<audience>` / `<audallroles>` on `<scriptdeployment>`. Defaults to admin-only; non-admin roles get "You do not have privileges to view this page" until audience is granted in UI. |
-| 8 | Available Without Login = OFF | `customdeploy_bc_cf_data_sl`, `customdeploy_bc_timing_data_sl` | Endpoints should be session-authenticated. Iframes carry the user's session. |
+| 6 | ~~2 UE script + deployment records created in UI~~ | `customscript_bc_cf_project_ue`, `customscript_bc_co_timing_ue` | **SDF since 2026-10-24** via app-scoped `<recordtype>`; XMLs moved to `Objects/scripts/`. |
+| 7 | ~~Audience grant on 6 Suitelet deployments~~ | 6 Suitelet deployments | **SDF since 2026-10-24** via `<allroles>T</allroles>` (the earlier attempt used tags that do not exist). |
+| 8 | Available Without Login = OFF | `customdeploy_bc_cf_data_sl`, `customdeploy_bc_timing_data_sl` | Set by `<isonline>F</isonline>`; verify only. |
 | 9 | Field label verifications | `custrecord_bc_ctl_cost_code` → "Related Cost Code", `custrecord_bc_ctl_change_order` → "Related Change Order" | Avoid collision with BC Project cost-code custom segment label. Captured in XML; verify after deploy. |
 | 10 | Menu entry: BlueCollar → Project Control Center → Cash Flow Portfolio | `customdeploy_bc_cf_portfolio_sl` URL | Surface the Portfolio Suitelet in the BlueCollar Reports center. SDF does not manage menu placement. |
 

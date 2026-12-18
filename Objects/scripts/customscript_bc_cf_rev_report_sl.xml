@@ -11,6 +11,7 @@
     <scriptdeployment scriptid="customdeploy_bc_cf_rev_report_sl">
       <title>BC Revenue Report - Deploy</title>
       <isdeployed>T</isdeployed>
+      <allroles>T</allroles>
       <isonline>F</isonline>
       <status>RELEASED</status>
       <loglevel>DEBUG</loglevel>

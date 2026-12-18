@@ -4,10 +4,8 @@
   </files>
   <objects>
     <path>~/Objects/lists/*</path>
-    <!-- Records ARE included for fresh sandbox deploys. Some fields ship as
-         INTEGER and must be manually retyped to List/Record (project, cost
-         code, change order, source template) post-deploy. Full fix-up
-         checklist: docs/post-deploy-fixes.md -->
+    <!-- Records ship complete: BlueCollar references are app-scoped
+         (see manifest.xml). Remaining UI steps: docs/post-deploy-fixes.md -->
     <path>~/Objects/records/*</path>
     <path>~/Objects/fields/*</path>
     <path>~/Objects/scripts/*</path>

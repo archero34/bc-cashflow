@@ -11,6 +11,7 @@
     <scriptdeployment scriptid="customdeploy_bc_cf_portfolio_sl">
       <title>BC Cash Flow Portfolio - Deploy</title>
       <isdeployed>T</isdeployed>
+      <allroles>T</allroles>
       <isonline>F</isonline>
       <status>RELEASED</status>
       <loglevel>DEBUG</loglevel>

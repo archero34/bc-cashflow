@@ -11,6 +11,7 @@
     <scriptdeployment scriptid="customdeploy_bc_timing_data_sl">
       <title>BC Timing Data - Deploy</title>
       <isdeployed>T</isdeployed>
+      <allroles>T</allroles>
       <isonline>F</isonline>
       <status>RELEASED</status>
       <loglevel>DEBUG</loglevel>

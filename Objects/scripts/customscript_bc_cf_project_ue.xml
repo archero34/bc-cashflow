@@ -10,7 +10,8 @@
   <scriptdeployments>
     <scriptdeployment scriptid="customdeploy_bc_cf_project_ue">
       <isdeployed>T</isdeployed>
-      <recordtype>[scriptid=customrecord_cseg_bc_project]</recordtype>
+      <allroles>T</allroles>
+      <recordtype>[appid=com.bluecollar.projects, scriptid=customrecord_cseg_bc_project]</recordtype>
       <status>RELEASED</status>
       <loglevel>DEBUG</loglevel>
     </scriptdeployment>

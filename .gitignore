@@ -9,3 +9,6 @@ node_modules/
 *.key
 .superpowers/
 .playwright-mcp/
+
+# Target account is per machine, never a shared default
+project.json

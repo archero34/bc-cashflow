@@ -5,6 +5,10 @@ Manual NetSuite UI steps after a fresh `npm run deploy` to a new account
 parts it cannot: adding fields to BlueCollar-owned records, form layout, and
 menu placement.
 
+**Target account:** `project.json` is not in git, so a fresh clone has no
+default account and `npm run deploy` stops. Run
+`npx suitecloud account:setup` and confirm the auth ID before every deploy.
+
 **Prerequisite:** the BlueCollar Projects SuiteApp is installed in the target
 account. The manifest declares a dependency on it; the deploy fails without it.
 
@@ -102,6 +106,23 @@ add it under **BlueCollar > Project Control Center** with the label
 
 - [ ] Link added
 - [ ] Entry visible for an admin and for each BlueCollar role that should see it
+
+---
+
+## 3a. Role Access to Forecast Records
+
+**Why:** the four forecast record types require the **Custom Record Entries**
+permission. A role without it cannot load or save a schedule, and reports show
+"Forecast data could not be loaded."
+
+**Setup > Users/Roles > Manage Roles > [role] > Permissions > Lists.**
+
+- [ ] Roles that edit schedules: **Custom Record Entries**, level **Full**
+      (saving a schedule deletes removed rows)
+- [ ] Roles that only view reports: **Custom Record Entries**, level **View**
+
+This permission covers every custom record type that uses the same access
+setting, so agree the role list with the customer first.
 
 ---
 

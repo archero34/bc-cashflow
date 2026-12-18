@@ -13,6 +13,11 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
 
     const MODULE = 'bc_cf_data_sl';
 
+    // Shown to users. A failed amount query must surface as an error: a role
+    // without access would otherwise see a believable $0 forecast.
+    const LOAD_FAILED_MESSAGE = 'Forecast data could not be loaded. '
+        + 'Ask your NetSuite administrator to check that your role can view cash flow forecasts.';
+
     // ── BC Project record metadata (looked up 2026-05-24 via NS Main Demo MCP) ──
     //
     // Field IDs from customrecord_cseg_bc_project — the BC SuiteApp's project
@@ -789,7 +794,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults();
         } catch (e) {
             log.error({ title: MODULE + '._loadPortfolio', details: e.message + '\n' + (e.stack || '') });
-            rows = [];
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
 
         // ── availableBounds ──
@@ -818,7 +823,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults()[0] || {};
         } catch (e) {
             log.error({ title: MODULE + '._loadPortfolio (totals)', details: e.message + '\n' + (e.stack || '') });
-            totalsRow = {};
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
         const portfRevenue = Number(totalsRow.rev_total) || 0;
         const portfCost    = Number(totalsRow.cost_total) || 0;
@@ -862,7 +867,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults()[0] || {};
         } catch (e) {
             log.error({ title: MODULE + '._loadPortfolio (cumBefore)', details: e.message + '\n' + (e.stack || '') });
-            cumRow = {};
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
         const cumulativeBefore = (Number(cumRow.rev_total) || 0) - (Number(cumRow.cost_total) || 0);
 
@@ -1003,7 +1008,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults();
         } catch (e) {
             log.error({ title: MODULE + '._loadCombined', details: e.message + '\n' + (e.stack || '') });
-            rows = [];
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
 
         // availableBounds — union of revenue + cost bounds (no date filter)
@@ -1043,7 +1048,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults()[0] || {};
         } catch (e) {
             log.error({ title: MODULE + '._loadCombined (rev total)', details: e.message + '\n' + (e.stack || '') });
-            revTotalRow = {};
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
         try {
             costTotalRow = query.runSuiteQL({
@@ -1052,7 +1057,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults()[0] || {};
         } catch (e) {
             log.error({ title: MODULE + '._loadCombined (cost total)', details: e.message + '\n' + (e.stack || '') });
-            costTotalRow = {};
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
         const projectTotals = {
             revenue: Number(revTotalRow.total_amount) || 0,
@@ -1071,7 +1076,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults()[0] || {};
         } catch (e) {
             log.error({ title: MODULE + '._loadCombined (cumBefore)', details: e.message + '\n' + (e.stack || '') });
-            cumRow = {};
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
         const cumulativeBefore = (Number(cumRow.rev_total) || 0) - (Number(cumRow.cost_total) || 0);
 
@@ -1129,7 +1134,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults();
         } catch (e) {
             log.error({ title: MODULE + '._loadCost', details: e.message + '\n' + (e.stack || '') });
-            rows = [];
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
 
         // availableBounds — single-row result with MIN/MAX of period_date across all timing lines (no date filter)
@@ -1158,7 +1163,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults()[0] || {};
         } catch (e) {
             log.error({ title: MODULE + '._loadCost (total)', details: e.message + '\n' + (e.stack || '') });
-            totalRow = {};
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
         const projectTotals = { cost: Number(totalRow.total_amount) || 0 };
 
@@ -1225,7 +1230,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults();
         } catch (e) {
             log.error({ title: MODULE + '._loadRevenue', details: e.message + '\n' + (e.stack || '') });
-            rows = [];
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
 
         // availableBounds
@@ -1254,7 +1259,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults()[0] || {};
         } catch (e) {
             log.error({ title: MODULE + '._loadRevenue (total)', details: e.message + '\n' + (e.stack || '') });
-            totalRow = {};
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
         // Bucket project-wide revenue into baseContract vs changeOrders
         let bucketRows;
@@ -1265,7 +1270,7 @@ define(['N/log', 'N/query', 'N/url', '../modules/bc_timing_constants'], function
             }).asMappedResults();
         } catch (e) {
             log.error({ title: MODULE + '._loadRevenue (buckets)', details: e.message + '\n' + (e.stack || '') });
-            bucketRows = [];
+            throw new Error(LOAD_FAILED_MESSAGE);
         }
         const baseTotal = (bucketRows.find((r) => r.bucket === 'BASE') || {}).amount || 0;
         const coTotal   = (bucketRows.find((r) => r.bucket === 'CO')   || {}).amount || 0;
